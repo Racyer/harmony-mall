@@ -3,6 +3,7 @@ import { Product, ProductParams, SearchParams } from '../model/Product';
 import { HOT_KEYWORDS } from '../data/MockData';
 import { ProductService } from '../service/ProductService';
 import { AppTheme } from '../common/theme/AppTheme';
+import { AppConstants } from '../common/constants/AppConstants';
 import { RouteConstants } from '../common/constants/RouteConstants';
 import { RouterUtil } from '../common/utils/RouterUtil';
 import { ProductCard } from '../components/ProductCard';
@@ -25,12 +26,6 @@ struct SearchPage {
   @State results: Product[] = [];
   @State history: string[] = [];
 
-  /**
-   * 搜索历史存储 key。
-   * 按规范应集中在 common/constants/AppConstants.ets，但该文件由组长维护，
-   * 待组长新增 SEARCH_HISTORY_KEY 后改为引用常量，避免共享文件冲突。
-   */
-  private readonly HISTORY_KEY: string = 'searchHistory';
   private debounceTimer: number = -1;
 
   aboutToAppear(): void {
@@ -79,7 +74,7 @@ struct SearchPage {
   }
 
   private loadHistory(): void {
-    const raw: string = AppStorage.get<string>(this.HISTORY_KEY) ?? '[]';
+    const raw: string = AppStorage.get<string>(AppConstants.SEARCH_HISTORY_KEY) ?? '[]';
     try {
       this.history = JSON.parse(raw) as string[];
     } catch (error) {
@@ -95,17 +90,17 @@ struct SearchPage {
     const list: string[] = this.history.filter((item: string) => item !== key);
     list.unshift(key);
     this.history = list.slice(0, HISTORY_MAX);
-    AppStorage.setOrCreate<string>(this.HISTORY_KEY, JSON.stringify(this.history));
+    AppStorage.setOrCreate<string>(AppConstants.SEARCH_HISTORY_KEY, JSON.stringify(this.history));
   }
 
   private removeHistory(keyword: string): void {
     this.history = this.history.filter((item: string) => item !== keyword);
-    AppStorage.setOrCreate<string>(this.HISTORY_KEY, JSON.stringify(this.history));
+    AppStorage.setOrCreate<string>(AppConstants.SEARCH_HISTORY_KEY, JSON.stringify(this.history));
   }
 
   private clearHistory(): void {
     this.history = [];
-    AppStorage.setOrCreate<string>(this.HISTORY_KEY, '[]');
+    AppStorage.setOrCreate<string>(AppConstants.SEARCH_HISTORY_KEY, '[]');
   }
 
   private searchWith(keyword: string): void {

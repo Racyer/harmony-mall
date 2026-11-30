@@ -13,6 +13,7 @@ export class AppConstants {
   static readonly FAVORITES_KEY: string = 'favoriteIds';
   static readonly ORDERS_KEY: string = 'orders';
   static readonly ADDRESS_KEY: string = 'address';
+  static readonly SEARCH_HISTORY_KEY: string = 'searchHistory';
 
   static readonly DEMO_ACCOUNT: string = 'demo';
   static readonly DEMO_PASSWORD: string = '123456';
