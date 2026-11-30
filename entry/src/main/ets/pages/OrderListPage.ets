@@ -8,10 +8,16 @@ import { RouterUtil } from '../common/utils/RouterUtil';
 @Entry
 @Component
 struct OrderListPage {
-  @StorageLink('orders') ordersJson: string = '[]';
+  @StorageLink('orders') @Watch('refreshOrders') ordersJson: string = '[]';
 
-  private getOrders(): Order[] {
-    return OrderService.getOrders();
+  @State orders: Order[] = [];
+
+  aboutToAppear(): void {
+    this.refreshOrders();
+  }
+
+  private refreshOrders(): void {
+    this.orders = OrderService.getOrders();
   }
 
   @Builder
@@ -71,6 +77,14 @@ struct OrderListPage {
       }
       .width('100%')
 
+      if (order.status === '待发货' || order.status === '待收货') {
+        Button(order.status === '待发货' ? '模拟发货' : '确认收货')
+          .fontSize(12)
+          .onClick(() => {
+            OrderService.advance(order.id, order.status);
+          })
+      }
+
       Text(order.address)
         .fontSize(10)
         .fontColor(AppTheme.TEXT_TERTIARY)
@@ -89,7 +103,7 @@ struct OrderListPage {
     Column() {
       PageHeader({ title: '我的订单' })
 
-      if (this.getOrders().length === 0) {
+      if (this.orders.length === 0) {
         EmptyView({
           icon: '📄',
           title: '还没有订单',
@@ -101,11 +115,11 @@ struct OrderListPage {
         })
       } else {
         List({ space: 10 }) {
-          ForEach(this.getOrders(), (order: Order) => {
+          ForEach(this.orders, (order: Order) => {
             ListItem() {
               this.OrderCard(order)
             }
-          }, (order: Order) => order.id)
+          }, (order: Order) => `${order.id}-${order.status}`)
         }
         .width('100%')
         .layoutWeight(1)

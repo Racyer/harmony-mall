@@ -20,14 +20,11 @@ struct OrderConfirmPage {
   }
 
   private total(): number {
-    let total: number = 0;
-    for (let i = 0; i < this.lines.length; i++) {
-      total += this.lines[i].product.price * this.lines[i].quantity;
-    }
-    return total;
+    return CartService.total(this.lines);
   }
 
   private submit(): void {
+    this.lines = CartService.getSelectedLines();
     if (this.token.length === 0) {
       ToastUtil.show('请先登录');
       RouterUtil.push(RouteConstants.LOGIN);
@@ -35,6 +32,11 @@ struct OrderConfirmPage {
     }
     if (this.lines.length === 0) {
       ToastUtil.show('没有待结算的商品');
+      return;
+    }
+    if (this.address.trim().length === 0) {
+      ToastUtil.show('请先填写收货地址');
+      RouterUtil.push(RouteConstants.ADDRESS);
       return;
     }
     OrderService.create(this.lines, this.address);
