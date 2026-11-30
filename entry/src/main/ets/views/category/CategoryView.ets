@@ -1,21 +1,43 @@
 import { CATEGORIES } from '../../data/MockData';
-import { Category, Product, ProductParams } from '../../model/Product';
+import { Category, Product, ProductParams, SearchParams } from '../../model/Product';
 import { ProductService } from '../../service/ProductService';
+import { ProductDataSource } from '../../viewmodel/ProductDataSource';
 import { AppTheme } from '../../common/theme/AppTheme';
 import { RouteConstants } from '../../common/constants/RouteConstants';
 import { RouterUtil } from '../../common/utils/RouterUtil';
 import { ProductCard } from '../../components/ProductCard';
-import { SearchParams } from '../../model/Product';
 
+/**
+ * 分类页（首页第二个 Tab）。
+ * 左侧一级品类，右侧对应商品列表：
+ * 1) 点击左侧品类，右侧列表刷新并回到顶部，避免停留在上一个品类的滚动位置；
+ * 2) 右侧使用 LazyForEach，与首页商品流保持一致，商品增多时不影响滑动性能。
+ */
 @Component
 export struct CategoryView {
   @State selectedId: number = 1;
 
   private sideCategories: Category[] = CATEGORIES.filter((item: Category) => item.id !== 0);
+  private listScroller: Scroller = new Scroller();
+  private dataSource: ProductDataSource = new ProductDataSource();
+
+  aboutToAppear(): void {
+    this.dataSource.reset(ProductService.getByCategory(this.selectedId, 0, 50));
+  }
 
   private currentCategory(): Category {
     const found: Category | undefined = CATEGORIES.find((item: Category) => item.id === this.selectedId);
     return found === undefined ? CATEGORIES[1] : found;
+  }
+
+  /** 切换品类：刷新数据源并让右侧回到顶部 */
+  private selectCategory(categoryId: number): void {
+    if (this.selectedId === categoryId) {
+      return;
+    }
+    this.selectedId = categoryId;
+    this.dataSource.reset(ProductService.getByCategory(categoryId, 0, 50));
+    this.listScroller.scrollToIndex(0);
   }
 
   @Builder
@@ -72,7 +94,7 @@ export struct CategoryView {
               .justifyContent(FlexAlign.Center)
               .backgroundColor(this.selectedId === category.id ? Color.White : Color.Transparent)
               .onClick(() => {
-                this.selectedId = category.id;
+                this.selectCategory(category.id);
               })
             }, (category: Category) => category.id.toString())
           }
@@ -100,8 +122,8 @@ export struct CategoryView {
           .width('100%')
           .padding({ left: 12, right: 12, top: 12, bottom: 8 })
 
-          List({ space: 10 }) {
-            ForEach(ProductService.getByCategory(this.selectedId, 0, 50), (product: Product) => {
+          List({ space: 10, scroller: this.listScroller }) {
+            LazyForEach(this.dataSource, (product: Product) => {
               ListItem() {
                 ProductCard({
                   product: product,
@@ -114,6 +136,7 @@ export struct CategoryView {
           }
           .width('100%')
           .layoutWeight(1)
+          .cachedCount(4)
           .padding({ left: 10, right: 12, bottom: 12 })
         }
         .layoutWeight(1)

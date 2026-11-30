@@ -1,6 +1,6 @@
 import { router } from '@kit.ArkUI';
 import { Product, ProductParams, SearchParams } from '../model/Product';
-import { HOT_KEYWORDS, PRODUCTS } from '../data/MockData';
+import { HOT_KEYWORDS } from '../data/MockData';
 import { ProductService } from '../service/ProductService';
 import { AppTheme } from '../common/theme/AppTheme';
 import { RouteConstants } from '../common/constants/RouteConstants';
@@ -8,22 +8,158 @@ import { RouterUtil } from '../common/utils/RouterUtil';
 import { ProductCard } from '../components/ProductCard';
 import { EmptyView } from '../components/EmptyView';
 
+/** 搜索历史最多保留条数 */
+const HISTORY_MAX: number = 10;
+/** 输入防抖时长（毫秒） */
+const DEBOUNCE_DELAY: number = 300;
+
+/**
+ * 搜索页。
+ * 支持：输入防抖、热门关键词、搜索历史（可单条删除 / 一键清空）、空结果提示。
+ * 历史仅保存关键词字符串，持久化在 AppStorage。
+ */
 @Entry
 @Component
 struct SearchPage {
   @State keyword: string = '';
-  @State results: Product[] = PRODUCTS;
+  @State results: Product[] = [];
+  @State history: string[] = [];
+
+  /**
+   * 搜索历史存储 key。
+   * 按规范应集中在 common/constants/AppConstants.ets，但该文件由组长维护，
+   * 待组长新增 SEARCH_HISTORY_KEY 后改为引用常量，避免共享文件冲突。
+   */
+  private readonly HISTORY_KEY: string = 'searchHistory';
+  private debounceTimer: number = -1;
 
   aboutToAppear(): void {
+    this.loadHistory();
     const params: SearchParams = router.getParams() as SearchParams;
-    if (params !== undefined && params !== null) {
+    if (params !== undefined && params !== null && params.keyword.length > 0) {
       this.keyword = params.keyword;
+      this.doSearch();
     }
-    this.doSearch();
+  }
+
+  aboutToDisappear(): void {
+    this.cancelDebounce();
+  }
+
+  private cancelDebounce(): void {
+    if (this.debounceTimer !== -1) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = -1;
+    }
   }
 
   private doSearch(): void {
-    this.results = ProductService.search(this.keyword);
+    const key: string = this.keyword.trim();
+    if (key.length === 0) {
+      this.results = [];
+      return;
+    }
+    this.results = ProductService.search(key);
+  }
+
+  /** 提交搜索：立即查询并记录历史 */
+  private submitSearch(): void {
+    this.cancelDebounce();
+    this.doSearch();
+    this.saveHistory(this.keyword);
+  }
+
+  private onKeywordChange(value: string): void {
+    this.keyword = value;
+    this.cancelDebounce();
+    this.debounceTimer = setTimeout(() => {
+      this.doSearch();
+      this.debounceTimer = -1;
+    }, DEBOUNCE_DELAY);
+  }
+
+  private loadHistory(): void {
+    const raw: string = AppStorage.get<string>(this.HISTORY_KEY) ?? '[]';
+    try {
+      this.history = JSON.parse(raw) as string[];
+    } catch (error) {
+      this.history = [];
+    }
+  }
+
+  private saveHistory(keyword: string): void {
+    const key: string = keyword.trim();
+    if (key.length === 0) {
+      return;
+    }
+    const list: string[] = this.history.filter((item: string) => item !== key);
+    list.unshift(key);
+    this.history = list.slice(0, HISTORY_MAX);
+    AppStorage.setOrCreate<string>(this.HISTORY_KEY, JSON.stringify(this.history));
+  }
+
+  private removeHistory(keyword: string): void {
+    this.history = this.history.filter((item: string) => item !== keyword);
+    AppStorage.setOrCreate<string>(this.HISTORY_KEY, JSON.stringify(this.history));
+  }
+
+  private clearHistory(): void {
+    this.history = [];
+    AppStorage.setOrCreate<string>(this.HISTORY_KEY, '[]');
+  }
+
+  private searchWith(keyword: string): void {
+    this.keyword = keyword;
+    this.submitSearch();
+  }
+
+  @Builder
+  HistorySection() {
+    Column() {
+      Row() {
+        Text('搜索历史')
+          .fontSize(13)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(AppTheme.TEXT_PRIMARY)
+        Blank()
+        Text('清空')
+          .fontSize(11)
+          .fontColor(AppTheme.TEXT_TERTIARY)
+          .onClick(() => {
+            this.clearHistory();
+          })
+      }
+      .width('100%')
+      .margin({ bottom: 10 })
+
+      Flex({ wrap: FlexWrap.Wrap }) {
+        ForEach(this.history, (keyword: string) => {
+          Row() {
+            Text(keyword)
+              .fontSize(12)
+              .fontColor(AppTheme.TEXT_SECONDARY)
+              .onClick(() => {
+                this.searchWith(keyword);
+              })
+            Text('✕')
+              .fontSize(10)
+              .fontColor(AppTheme.TEXT_TERTIARY)
+              .margin({ left: 6 })
+              .onClick(() => {
+                this.removeHistory(keyword);
+              })
+          }
+          .backgroundColor(AppTheme.BG_PAGE)
+          .borderRadius(AppTheme.RADIUS_PILL)
+          .padding({ left: 12, right: 10, top: 6, bottom: 6 })
+          .margin({ right: 8, bottom: 8 })
+        }, (keyword: string) => keyword)
+      }
+      .width('100%')
+    }
+    .width('100%')
+    .padding({ left: 16, right: 16, top: 16 })
+    .alignItems(HorizontalAlign.Start)
   }
 
   @Builder
@@ -46,15 +182,14 @@ struct SearchPage {
             .padding({ left: 12, right: 12, top: 6, bottom: 6 })
             .margin({ right: 8, bottom: 8 })
             .onClick(() => {
-              this.keyword = keyword;
-              this.doSearch();
+              this.searchWith(keyword);
             })
         }, (keyword: string) => keyword)
       }
       .width('100%')
     }
     .width('100%')
-    .padding(16)
+    .padding({ left: 16, right: 16, top: 16 })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -78,12 +213,11 @@ struct SearchPage {
           .backgroundColor(AppTheme.BG_PLACEHOLDER)
           .placeholderColor(AppTheme.TEXT_TERTIARY)
           .onChange((value: string) => {
-            this.keyword = value;
-            this.doSearch();
+            this.onKeywordChange(value);
           })
           .onSubmit((value: string) => {
             this.keyword = value;
-            this.doSearch();
+            this.submitSearch();
           })
 
         Text('搜索')
@@ -91,18 +225,19 @@ struct SearchPage {
           .fontColor(AppTheme.PRIMARY)
           .padding({ left: 10 })
           .onClick(() => {
-            this.doSearch();
+            this.submitSearch();
           })
       }
       .width('100%')
       .padding({ left: 8, right: 12, top: 4, bottom: 4 })
       .backgroundColor(Color.White)
 
-      if (this.keyword.length === 0) {
+      if (this.keyword.trim().length === 0) {
+        if (this.history.length > 0) {
+          this.HistorySection()
+        }
         this.HotKeywords()
-      }
-
-      if (this.results.length === 0) {
+      } else if (this.results.length === 0) {
         EmptyView({
           icon: '🔍',
           title: '没有找到相关商品',
@@ -110,7 +245,7 @@ struct SearchPage {
           actionText: '清空搜索',
           onAction: () => {
             this.keyword = '';
-            this.doSearch();
+            this.results = [];
           }
         })
       } else {
@@ -120,7 +255,7 @@ struct SearchPage {
               .fontSize(11)
               .fontColor(AppTheme.TEXT_TERTIARY)
               .width('100%')
-              .padding({ top: 4, bottom: 2 })
+              .padding({ top: 8, bottom: 2 })
           }
 
           ForEach(this.results, (product: Product) => {

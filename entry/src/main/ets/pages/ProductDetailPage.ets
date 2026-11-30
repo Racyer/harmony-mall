@@ -17,6 +17,7 @@ struct ProductDetailPage {
   @State product: Product = PRODUCTS[0];
   @State found: boolean = false;
   @State isFavorite: boolean = false;
+  @State related: Product[] = [];
 
   aboutToAppear(): void {
     const params: ProductParams = router.getParams() as ProductParams;
@@ -26,8 +27,16 @@ struct ProductDetailPage {
         this.product = target;
         this.found = true;
         this.isFavorite = FavoriteService.isFavorite(target.id);
+        this.loadRelated(target);
       }
     }
+  }
+
+  /** 同品类推荐，最多 5 件，排除当前商品 */
+  private loadRelated(current: Product): void {
+    this.related = ProductService.getByCategory(current.categoryId, 0, 6)
+      .filter((item: Product) => item.id !== current.id)
+      .slice(0, 5);
   }
 
   private addToCart(): void {
@@ -61,6 +70,66 @@ struct ProductDetailPage {
         .margin({ top: 2 })
     }
     .layoutWeight(1)
+  }
+
+  @Builder
+  RelatedCard(item: Product) {
+    Column() {
+      Image(item.image)
+        .width(100)
+        .height(100)
+        .borderRadius(12)
+        .objectFit(ImageFit.Cover)
+        .backgroundColor(AppTheme.BG_PLACEHOLDER)
+
+      Text(item.name)
+        .fontSize(12)
+        .fontColor(AppTheme.TEXT_PRIMARY)
+        .maxLines(1)
+        .textOverflow({ overflow: TextOverflow.Ellipsis })
+        .margin({ top: 6 })
+        .width(100)
+
+      Text(`¥${item.price.toFixed(2)}`)
+        .fontSize(13)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(AppTheme.DANGER)
+        .margin({ top: 2 })
+        .width(100)
+    }
+    .width(100)
+    .onClick(() => {
+      RouterUtil.push(RouteConstants.PRODUCT_DETAIL, new ProductParams(item.id));
+    })
+  }
+
+  @Builder
+  RelatedSection() {
+    Column() {
+      Text('相关推荐')
+        .fontSize(15)
+        .fontWeight(FontWeight.Bold)
+        .fontColor(AppTheme.TEXT_PRIMARY)
+        .width('100%')
+        .margin({ bottom: 10 })
+
+      List({ space: 12 }) {
+        ForEach(this.related, (item: Product) => {
+          ListItem() {
+            this.RelatedCard(item)
+          }
+        }, (item: Product) => item.id.toString())
+      }
+      .width('100%')
+      .height(160)
+      .listDirection(Axis.Horizontal)
+      .scrollBar(BarState.Off)
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .padding(16)
+    .backgroundColor(Color.White)
+    .margin({ top: 10, bottom: 12 })
   }
 
   @Builder
@@ -207,6 +276,10 @@ struct ProductDetailPage {
             .padding(16)
             .backgroundColor(Color.White)
             .margin({ top: 10, bottom: 12 })
+
+            if (this.related.length > 0) {
+              this.RelatedSection()
+            }
           }
           .width('100%')
         }
