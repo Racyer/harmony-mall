@@ -1,4 +1,5 @@
 import { AppTheme } from '../common/theme/AppTheme';
+import { AppConstants } from '../common/constants/AppConstants';
 import { PageHeader } from '../components/PageHeader';
 import { ToastUtil } from '../common/utils/ToastUtil';
 import { RouterUtil } from '../common/utils/RouterUtil';
@@ -35,8 +36,10 @@ struct AddressPage {
       ToastUtil.show('请填写详细地址');
       return;
     }
-    const fullAddress: string = `${this.receiver.trim()} ${this.phone.trim()} ${this.detail.trim()}`;
-    AppStorage.setOrCreate<string>('address', fullAddress);
+    // 详细地址可能来自多行输入，统一压成单行，保证再次进入时能解析回填
+    const detail: string = this.detail.trim().replace(/\s+/g, ' ');
+    const fullAddress: string = `${this.receiver.trim()} ${this.phone.trim()} ${detail}`;
+    AppStorage.setOrCreate<string>(AppConstants.ADDRESS_KEY, fullAddress);
     ToastUtil.show('地址已保存');
     RouterUtil.back();
   }

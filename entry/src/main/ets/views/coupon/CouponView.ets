@@ -17,7 +17,7 @@ export struct CouponView {
   /** 关闭回调，由宿主（首页 / 个人中心）负责把自己置为 false */
   onClose: () => void = () => {
   };
-  /** 与 CouponService.COUPON_KEY 保持一致；@StorageLink 只接受字面量 key */
+  /** 与 AppConstants.COUPON_KEY 保持一致；@StorageLink 只接受字面量 key */
   @StorageLink('couponIds') @Watch('syncCoupons') claimedJson: string = '[]';
   @State all: Coupon[] = [];
   @State myCoupons: Coupon[] = [];
@@ -63,6 +63,10 @@ export struct CouponView {
   }
 
   private onClaim(coupon: Coupon): void {
+    if (CouponService.isExpired(coupon)) {
+      ToastUtil.show('这张券已过期');
+      return;
+    }
     if (!CouponService.claim(coupon.id)) {
       ToastUtil.show('这张券已经在你的券包里了');
       return;
@@ -127,18 +131,18 @@ export struct CouponView {
   }
 
   @Builder
-  CouponCard(coupon: Coupon, claimed: boolean) {
+  CouponCard(coupon: Coupon, claimed: boolean, expired: boolean) {
     Row() {
       Column() {
         Row() {
           Text('¥')
             .fontSize(12)
-            .fontColor(claimed ? AppTheme.TEXT_TERTIARY : AppTheme.DANGER)
+            .fontColor((claimed || expired) ? AppTheme.TEXT_TERTIARY : AppTheme.DANGER)
             .margin({ top: 6 })
           Text(coupon.amount.toString())
             .fontSize(26)
             .fontWeight(FontWeight.Bold)
-            .fontColor(claimed ? AppTheme.TEXT_TERTIARY : AppTheme.DANGER)
+            .fontColor((claimed || expired) ? AppTheme.TEXT_TERTIARY : AppTheme.DANGER)
         }
         .alignItems(VerticalAlign.Top)
 
@@ -172,16 +176,16 @@ export struct CouponView {
       .alignItems(HorizontalAlign.Start)
       .padding({ left: 12, right: 8 })
 
-      Button(claimed ? '已领取' : '立即领取')
+      Button(expired ? '已过期' : (claimed ? '已领取' : '立即领取'))
         .height(30)
         .fontSize(12)
-        .fontColor(claimed ? AppTheme.TEXT_TERTIARY : Color.White)
-        .backgroundColor(claimed ? AppTheme.BG_PAGE : AppTheme.PRIMARY)
+        .fontColor((claimed || expired) ? AppTheme.TEXT_TERTIARY : Color.White)
+        .backgroundColor((claimed || expired) ? AppTheme.BG_PAGE : AppTheme.PRIMARY)
         .borderRadius(AppTheme.RADIUS_PILL)
         .padding({ left: 14, right: 14 })
         .margin({ right: 12 })
         .onClick(() => {
-          if (!claimed) {
+          if (!claimed && !expired) {
             this.onClaim(coupon);
           }
         })
@@ -215,7 +219,7 @@ export struct CouponView {
 
             ForEach(this.myCoupons, (coupon: Coupon) => {
               Column() {
-                this.CouponCard(coupon, true)
+                this.CouponCard(coupon, true, false)
               }
               .margin({ bottom: 10 })
             }, (coupon: Coupon) => `mine_${coupon.id}`)
@@ -225,10 +229,10 @@ export struct CouponView {
 
           ForEach(this.all, (coupon: Coupon) => {
             Column() {
-              this.CouponCard(coupon, this.isClaimed(coupon.id))
+              this.CouponCard(coupon, this.isClaimed(coupon.id), CouponService.isExpired(coupon))
             }
             .margin({ bottom: 10 })
-          }, (coupon: Coupon) => `${coupon.id}_${this.isClaimed(coupon.id)}`)
+          }, (coupon: Coupon) => `${coupon.id}_${this.isClaimed(coupon.id)}_${CouponService.isExpired(coupon)}`)
         }
         .width('100%')
         .padding({ left: 16, right: 16, bottom: 16 + this.bottomInset })

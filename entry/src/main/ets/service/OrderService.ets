@@ -16,7 +16,7 @@ export class OrderService {
     }
   }
 
-  static create(lines: CartLine[], address: string): Order {
+  static create(lines: CartLine[], address: string, discount: number = 0): Order {
     const items: OrderItem[] = [];
     for (let i = 0; i < lines.length; i++) {
       const item: OrderItem = {
@@ -27,13 +27,15 @@ export class OrderService {
       };
       items.push(item);
     }
+    const payable: number = Math.max(0, Math.round((CartService.total(lines) - discount) * 100) / 100);
     const order: Order = {
       id: `HM${Date.now()}`,
       items: items,
-      total: CartService.total(lines),
+      total: payable,
       status: '待发货',
       createdAt: new Date().toLocaleString(),
-      address: address
+      address: address,
+      discount: discount
     };
     const orders: Order[] = OrderService.getOrders();
     orders.unshift(order);
