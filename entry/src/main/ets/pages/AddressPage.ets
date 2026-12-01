@@ -12,7 +12,7 @@ struct AddressPage {
   @State detail: string = '';
 
   aboutToAppear(): void {
-    const parts = this.address.match(/^(.+?) (1[0-9]{10}) (.+)$/);
+    const parts: RegExpMatchArray | null = this.address.match(/^(.+?)\s+(1[0-9]{10})\s+([\s\S]+)$/);
     if (parts !== null) {
       this.receiver = parts[1];
       this.phone = parts[2];
