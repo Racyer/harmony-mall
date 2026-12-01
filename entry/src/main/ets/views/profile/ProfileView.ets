@@ -8,6 +8,7 @@ import { OrderService } from '../../service/OrderService';
 import { CouponService } from '../../service/CouponService';
 import { CouponView } from '../coupon/CouponView';
 import { SettingsView } from '../settings/SettingsView';
+import { OrderListParams } from '../../model/Order';
 
 class ProfileMenu {
   icon: string = '';
@@ -205,10 +206,9 @@ export struct ProfileView {
       .width('100%')
 
       Row() {
-        this.OrderStatus('💰', '待付款')
-        this.OrderStatus('📦', '待发货')
-        this.OrderStatus('🚚', '待收货')
-        this.OrderStatus('✍️', '待评价')
+        this.OrderStatus('📦', '待发货', '待发货')
+        this.OrderStatus('🚚', '待收货', '待收货')
+        this.OrderStatus('✅', '已完成', '已完成')
       }
       .width('100%')
       .margin({ top: 16 })
@@ -220,7 +220,7 @@ export struct ProfileView {
   }
 
   @Builder
-  OrderStatus(icon: string, title: string) {
+  OrderStatus(icon: string, title: string, status: string) {
     Column() {
       Text(icon)
         .fontSize(20)
@@ -231,7 +231,7 @@ export struct ProfileView {
     }
     .layoutWeight(1)
     .onClick(() => {
-      RouterUtil.push(RouteConstants.ORDER_LIST);
+      RouterUtil.push(RouteConstants.ORDER_LIST, new OrderListParams(status));
     })
   }
 
