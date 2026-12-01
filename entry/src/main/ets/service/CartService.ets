@@ -28,6 +28,9 @@ export class CartService {
 
   static add(productId: number, quantity: number = 1): void {
     const items: CartItem[] = CartService.getItems();
+    if (!Number.isInteger(quantity) || quantity < 1 || ProductService.getById(productId) === undefined) {
+      return;
+    }
     let found: boolean = false;
     for (let i = 0; i < items.length; i++) {
       if (items[i].productId === productId) {
@@ -40,7 +43,7 @@ export class CartService {
     if (!found) {
       const item: CartItem = {
         productId: productId,
-        quantity: quantity,
+        quantity: Math.min(quantity, 99),
         selected: true
       };
       items.push(item);
@@ -70,11 +73,11 @@ export class CartService {
     CartService.save(items);
   }
 
-  static toggleSelected(productId: number): void {
+  static setSelected(productId: number, selected: boolean): void {
     const items: CartItem[] = CartService.getItems();
     for (let i = 0; i < items.length; i++) {
       if (items[i].productId === productId) {
-        items[i].selected = !items[i].selected;
+        items[i].selected = selected;
         break;
       }
     }
@@ -127,12 +130,15 @@ export class CartService {
   }
 
   static getSelectedTotal(): number {
-    let total: number = 0;
-    const lines: CartLine[] = CartService.getSelectedLines();
-    for (let i = 0; i < lines.length; i++) {
-      total += lines[i].product.price * lines[i].quantity;
+    return CartService.total(CartService.getSelectedLines());
+  }
+
+  static total(lines: CartLine[]): number {
+    let cents: number = 0;
+    for (const line of lines) {
+      cents += Math.round(line.product.price * 100) * line.quantity;
     }
-    return total;
+    return cents / 100;
   }
 
   static removeSelected(): void {

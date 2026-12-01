@@ -1,5 +1,7 @@
 import { CartLine } from '../model/CartItem';
+import { Coupon } from '../model/Coupon';
 import { CartService } from '../service/CartService';
+import { CouponService } from '../service/CouponService';
 import { OrderService } from '../service/OrderService';
 import { AppTheme } from '../common/theme/AppTheme';
 import { RouteConstants } from '../common/constants/RouteConstants';
@@ -8,26 +10,47 @@ import { ToastUtil } from '../common/utils/ToastUtil';
 import { PageHeader } from '../components/PageHeader';
 import { EmptyView } from '../components/EmptyView';
 
+/** 地址必须能拆出“收货人 + 11 位手机号 + 详细地址”，与地址页的校验保持一致 */
+function isCompleteAddress(value: string): boolean {
+  return /^(.+?)\s+(1[0-9]{10})\s+([\s\S]+)$/.test(value);
+}
+
 @Entry
 @Component
 struct OrderConfirmPage {
   @State lines: CartLine[] = [];
+  @State discount: number = 0;
+  @State couponTitle: string = '';
   @StorageLink('address') address: string = '';
   @StorageLink('token') token: string = '';
 
   aboutToAppear(): void {
     this.lines = CartService.getSelectedLines();
+    this.refreshCoupon();
   }
 
   private total(): number {
-    let total: number = 0;
-    for (let i = 0; i < this.lines.length; i++) {
-      total += this.lines[i].product.price * this.lines[i].quantity;
+    return CartService.total(this.lines);
+  }
+
+  /** 自动选当前订单可用、面额最大的一张券 */
+  private refreshCoupon(): void {
+    const coupon: Coupon | undefined = CouponService.bestCoupon(this.total());
+    if (coupon === undefined) {
+      this.discount = 0;
+      this.couponTitle = '';
+      return;
     }
-    return total;
+    this.discount = Math.min(coupon.amount, this.total());
+    this.couponTitle = coupon.title;
+  }
+
+  private payable(): number {
+    return Math.max(0, this.total() - this.discount);
   }
 
   private submit(): void {
+    this.lines = CartService.getSelectedLines();
     if (this.token.length === 0) {
       ToastUtil.show('请先登录');
       RouterUtil.push(RouteConstants.LOGIN);
@@ -37,7 +60,14 @@ struct OrderConfirmPage {
       ToastUtil.show('没有待结算的商品');
       return;
     }
-    OrderService.create(this.lines, this.address);
+    this.refreshCoupon();
+    const address: string = this.address.trim();
+    if (address.length === 0 || !isCompleteAddress(address)) {
+      ToastUtil.show('请补全收货人、手机号与详细地址');
+      RouterUtil.push(RouteConstants.ADDRESS);
+      return;
+    }
+    OrderService.create(this.lines, address, this.discount);
     CartService.removeSelected();
     ToastUtil.show('下单成功');
     RouterUtil.replace(RouteConstants.ORDER_LIST);
@@ -119,7 +149,7 @@ struct OrderConfirmPage {
           Text('¥')
             .fontSize(11)
             .fontColor(AppTheme.DANGER)
-          Text(this.total().toFixed(2))
+          Text(this.payable().toFixed(2))
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
             .fontColor(AppTheme.DANGER)
@@ -191,6 +221,18 @@ struct OrderConfirmPage {
               }
               .width('100%')
               .margin({ top: 4 })
+
+              Row() {
+                Text('优惠券')
+                  .fontSize(12)
+                  .fontColor(AppTheme.TEXT_SECONDARY)
+                Blank()
+                Text(this.discount > 0 ? `${this.couponTitle}  -¥${this.discount.toFixed(2)}` : '暂无可用')
+                  .fontSize(12)
+                  .fontColor(this.discount > 0 ? AppTheme.DANGER : AppTheme.TEXT_TERTIARY)
+              }
+              .width('100%')
+              .margin({ top: 8 })
 
               Row() {
                 Text('运费')

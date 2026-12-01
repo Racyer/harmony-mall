@@ -1,3 +1,4 @@
+import { CartService } from './CartService';
 import { CartLine } from '../model/CartItem';
 import { Order, OrderItem } from '../model/Order';
 import { AppConstants } from '../common/constants/AppConstants';
@@ -15,9 +16,8 @@ export class OrderService {
     }
   }
 
-  static create(lines: CartLine[], address: string): Order {
+  static create(lines: CartLine[], address: string, discount: number = 0): Order {
     const items: OrderItem[] = [];
-    let total: number = 0;
     for (let i = 0; i < lines.length; i++) {
       const item: OrderItem = {
         productId: lines[i].product.id,
@@ -26,19 +26,37 @@ export class OrderService {
         quantity: lines[i].quantity
       };
       items.push(item);
-      total += lines[i].product.price * lines[i].quantity;
     }
+    const payable: number = Math.max(0, Math.round((CartService.total(lines) - discount) * 100) / 100);
     const order: Order = {
       id: `HM${Date.now()}`,
       items: items,
-      total: total,
+      total: payable,
       status: '待发货',
       createdAt: new Date().toLocaleString(),
-      address: address
+      address: address,
+      discount: discount
     };
     const orders: Order[] = OrderService.getOrders();
     orders.unshift(order);
     AppStorage.setOrCreate<string>(AppConstants.ORDERS_KEY, JSON.stringify(orders));
     return order;
+  }
+
+  static advance(id: string, current: string): void {
+    const orders: Order[] = OrderService.getOrders();
+    for (const order of orders) {
+      if (order.id === id && order.status === current) {
+        if (current === '待发货') {
+          order.status = '待收货';
+        } else if (current === '待收货') {
+          order.status = '已完成';
+        } else {
+          return;
+        }
+        AppStorage.setOrCreate<string>(AppConstants.ORDERS_KEY, JSON.stringify(orders));
+        return;
+      }
+    }
   }
 }

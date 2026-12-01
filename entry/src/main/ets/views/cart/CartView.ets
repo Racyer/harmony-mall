@@ -8,13 +8,33 @@ import { ToastUtil } from '../../common/utils/ToastUtil';
 
 @Component
 export struct CartView {
-  @StorageLink('cartItems') cartItemsJson: string = '[]';
+  @StorageLink('cartItems') @Watch('refreshCart') cartItemsJson: string = '[]';
   @StorageLink('token') token: string = '';
   onGoShopping: () => void = () => {
   };
 
+  @State lines: CartLine[] = [];
+  @State count: number = 0;
+  @State selectedCount: number = 0;
+  @State selectedTotal: number = 0;
+  @State managing: boolean = false;
+
+  aboutToAppear(): void {
+    this.refreshCart();
+  }
+
+  private refreshCart(): void {
+    this.lines = CartService.getLines();
+    this.count = CartService.count();
+    this.selectedCount = CartService.getSelectedCount();
+    this.selectedTotal = CartService.getSelectedTotal();
+    if (this.lines.length === 0) {
+      this.managing = false;
+    }
+  }
+
   private isAllSelected(): boolean {
-    const lines: CartLine[] = CartService.getLines();
+    const lines: CartLine[] = this.lines;
     if (lines.length === 0) {
       return false;
     }
@@ -34,7 +54,7 @@ export struct CartView {
           .fontSize(23)
           .fontWeight(FontWeight.Bold)
           .fontColor(AppTheme.TEXT_PRIMARY)
-        Text(`共 ${CartService.count()} 件商品`)
+        Text(`共 ${this.count} 件商品`)
           .fontSize(11)
           .fontColor(AppTheme.TEXT_SECONDARY)
           .margin({ top: 2 })
@@ -43,11 +63,11 @@ export struct CartView {
 
       Blank()
 
-      Text('管理')
+      Text(this.managing ? '完成' : '管理')
         .fontSize(13)
         .fontColor(AppTheme.TEXT_SECONDARY)
         .onClick(() => {
-          ToastUtil.show('批量管理由成员C继续完善');
+          this.managing = !this.managing;
         })
     }
     .width('100%')
@@ -64,7 +84,7 @@ export struct CartView {
         .height(22)
         .margin({ right: 8 })
         .onChange((value: boolean) => {
-          CartService.toggleSelected(line.product.id);
+          CartService.setSelected(line.product.id, value);
         })
 
       Image(line.product.image)
@@ -185,7 +205,7 @@ export struct CartView {
           Text('¥')
             .fontSize(11)
             .fontColor(AppTheme.DANGER)
-          Text(CartService.getSelectedTotal().toFixed(2))
+          Text(this.selectedTotal.toFixed(2))
             .fontSize(19)
             .fontWeight(FontWeight.Bold)
             .fontColor(AppTheme.DANGER)
@@ -194,16 +214,25 @@ export struct CartView {
       .alignItems(HorizontalAlign.End)
       .margin({ right: 12 })
 
-      Button(`去结算(${CartService.getSelectedCount()})`)
+      Button(this.managing ? `删除所选(${this.selectedCount})` : `去结算(${this.selectedCount})`)
         .height(40)
         .fontSize(14)
         .fontColor(Color.White)
-        .backgroundColor(CartService.getSelectedCount() > 0 ? AppTheme.PRIMARY : '#C7D2E5')
+        .backgroundColor(this.selectedCount > 0 ? AppTheme.PRIMARY : AppTheme.BTN_DISABLED)
         .borderRadius(AppTheme.RADIUS_PILL)
         .padding({ left: 18, right: 18 })
         .onClick(() => {
-          if (CartService.getSelectedCount() === 0) {
-            ToastUtil.show('请先选择要结算的商品');
+          if (this.selectedCount === 0) {
+            ToastUtil.show('请先勾选商品');
+            return;
+          }
+          if (this.managing) {
+            AlertDialog.show({
+              title: '删除所选商品？',
+              message: `共 ${this.selectedCount} 件商品将移出购物车`,
+              primaryButton: { value: '保留', action: () => {} },
+              secondaryButton: { value: '删除', action: () => { CartService.removeSelected(); } }
+            });
             return;
           }
           if (this.token.length === 0) {
@@ -224,7 +253,7 @@ export struct CartView {
     Column() {
       this.Header()
 
-      if (CartService.getLines().length === 0) {
+      if (this.lines.length === 0) {
         EmptyView({
           icon: '🛒',
           title: '购物车还是空的',
@@ -236,11 +265,11 @@ export struct CartView {
         })
       } else {
         List({ space: 10 }) {
-          ForEach(CartService.getLines(), (line: CartLine) => {
+          ForEach(this.lines, (line: CartLine) => {
             ListItem() {
               this.CartLineItem(line)
             }
-          }, (line: CartLine) => line.product.id.toString())
+          }, (line: CartLine) => `${line.product.id}-${line.quantity}-${line.selected}`)
         }
         .width('100%')
         .layoutWeight(1)

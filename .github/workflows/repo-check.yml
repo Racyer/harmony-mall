@@ -19,6 +19,9 @@ jobs:
       - name: Check required files and resources
         run: python3 scripts/check_repo.py
 
+      - name: Check pages, routes, theme and storage keys
+        run: python3 scripts/check_d.py
+
       - name: Check conflict markers
         run: |
           if grep -rn -E '^(<<<<<<<|=======|>>>>>>>)' \

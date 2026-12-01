@@ -5,6 +5,10 @@ import { ToastUtil } from '../../common/utils/ToastUtil';
 import { AuthService } from '../../service/AuthService';
 import { FavoriteService } from '../../service/FavoriteService';
 import { OrderService } from '../../service/OrderService';
+import { CouponService } from '../../service/CouponService';
+import { CouponView } from '../coupon/CouponView';
+import { SettingsView } from '../settings/SettingsView';
+import { OrderListParams } from '../../model/Order';
 
 class ProfileMenu {
   icon: string = '';
@@ -22,9 +26,22 @@ class ProfileMenu {
 export struct ProfileView {
   @StorageLink('token') token: string = '';
   @StorageLink('userName') userName: string = '';
-  @StorageLink('favoriteIds') favoriteIdsJson: string = '[]';
-  @StorageLink('orders') ordersJson: string = '[]';
   @StorageLink('cartCount') cartCount: number = 0;
+  /**
+   * 收藏、订单、优惠券可能在别的页面被改动。这三个 @StorageLink 不直接参与渲染，
+   * 只作为变化信号触发 syncStats()，否则个人中心的分栏数字会停在旧值。
+   */
+  @StorageLink('favoriteIds') @Watch('syncStats') favoriteIdsJson: string = '[]';
+  @StorageLink('orders') @Watch('syncStats') ordersJson: string = '[]';
+  @StorageLink('couponIds') @Watch('syncStats') couponIdsJson: string = '[]';
+  @State favoriteCount: number = 0;
+  @State orderCount: number = 0;
+  @State couponCount: number = 0;
+  /**
+   * 全屏浮层统一由一个状态管理：'' 关闭 / 'coupon' 领券中心 / 'settings' 设置。
+   * 两个浮层共用一个 bindContentCover，避免多次挂载互相干扰。
+   */
+  @State activeSheet: string = '';
 
   private menus: ProfileMenu[] = [
     new ProfileMenu('❤️', '我的收藏', RouteConstants.FAVORITES),
@@ -34,6 +51,16 @@ export struct ProfileView {
     new ProfileMenu('ℹ️', '关于鸿蒙优选', '')
   ];
 
+  aboutToAppear(): void {
+    this.syncStats();
+  }
+
+  syncStats(): void {
+    this.favoriteCount = FavoriteService.count();
+    this.orderCount = OrderService.getOrders().length;
+    this.couponCount = CouponService.count();
+  }
+
   private avatarText(): string {
     if (this.token.length === 0) {
       return 'H';
@@ -42,12 +69,17 @@ export struct ProfileView {
   }
 
   private openMenu(menu: ProfileMenu): void {
+    if (menu.title === '优惠券') {
+      this.activeSheet = 'coupon';
+      return;
+    }
     if (menu.route.length > 0) {
       RouterUtil.push(menu.route);
       return;
     }
     if (menu.title === '关于鸿蒙优选') {
-      AlertDialog.show({
+      // 全局 AlertDialog 已废弃，改用 UIContext 上的实例方法
+      this.getUIContext().showAlertDialog({
         title: '关于鸿蒙优选',
         message: 'HarmonyOS 电子商城课程大作业\n版本 1.0.0\n技术栈：ArkTS + ArkUI + Stage 模型',
         confirm: {
@@ -70,7 +102,7 @@ export struct ProfileView {
         .fontColor(Color.White)
       Text(label)
         .fontSize(11)
-        .fontColor('#DCE6FF')
+        .fontColor(AppTheme.TEXT_ON_PRIMARY_SUB)
         .margin({ top: 2 })
     }
     .layoutWeight(1)
@@ -111,7 +143,7 @@ export struct ProfileView {
               })
             Text('登录后同步订单、收藏与优惠券')
               .fontSize(11)
-              .fontColor('#DCE6FF')
+              .fontColor(AppTheme.TEXT_ON_PRIMARY_SUB)
               .margin({ top: 4 })
           } else {
             Text(this.userName)
@@ -120,7 +152,7 @@ export struct ProfileView {
               .fontColor(Color.White)
             Text('鸿蒙优选会员 · 尊享生态权益')
               .fontSize(11)
-              .fontColor('#DCE6FF')
+              .fontColor(AppTheme.TEXT_ON_PRIMARY_SUB)
               .margin({ top: 4 })
           }
         }
@@ -131,16 +163,16 @@ export struct ProfileView {
 
         Text('设置')
           .fontSize(12)
-          .fontColor('#DCE6FF')
+          .fontColor(AppTheme.TEXT_ON_PRIMARY_SUB)
           .onClick(() => {
-            ToastUtil.show('设置页面由成员D继续完善');
+            this.activeSheet = 'settings';
           })
       }
       .width('100%')
 
       Row() {
-        this.StatItem('收藏', FavoriteService.count(), 'favorites')
-        this.StatItem('订单', OrderService.getOrders().length, 'orders')
+        this.StatItem('收藏', this.favoriteCount, 'favorites')
+        this.StatItem('订单', this.orderCount, 'orders')
         this.StatItem('购物车', this.cartCount, 'cart')
       }
       .width('100%')
@@ -151,7 +183,7 @@ export struct ProfileView {
     .padding({ left: 20, right: 20, top: 18 })
     .linearGradient({
       angle: 135,
-      colors: [['#2F6BFF', 0.0], ['#5B8DFF', 1.0]]
+      colors: [[AppTheme.PRIMARY, 0.0], [AppTheme.GRADIENT_END, 1.0]]
     })
   }
 
@@ -174,10 +206,9 @@ export struct ProfileView {
       .width('100%')
 
       Row() {
-        this.OrderStatus('💰', '待付款')
-        this.OrderStatus('📦', '待发货')
-        this.OrderStatus('🚚', '待收货')
-        this.OrderStatus('✍️', '待评价')
+        this.OrderStatus('📦', '待发货', '待发货')
+        this.OrderStatus('🚚', '待收货', '待收货')
+        this.OrderStatus('✅', '已完成', '已完成')
       }
       .width('100%')
       .margin({ top: 16 })
@@ -189,7 +220,7 @@ export struct ProfileView {
   }
 
   @Builder
-  OrderStatus(icon: string, title: string) {
+  OrderStatus(icon: string, title: string, status: string) {
     Column() {
       Text(icon)
         .fontSize(20)
@@ -200,7 +231,7 @@ export struct ProfileView {
     }
     .layoutWeight(1)
     .onClick(() => {
-      RouterUtil.push(RouteConstants.ORDER_LIST);
+      RouterUtil.push(RouteConstants.ORDER_LIST, new OrderListParams(status));
     })
   }
 
@@ -216,6 +247,12 @@ export struct ProfileView {
             .fontSize(14)
             .fontColor(AppTheme.TEXT_PRIMARY)
             .layoutWeight(1)
+          if (menu.title === '优惠券' && this.couponCount > 0) {
+            Text(`${this.couponCount} 张可用`)
+              .fontSize(11)
+              .fontColor(AppTheme.DANGER)
+              .margin({ right: 4 })
+          }
           Text('›')
             .fontSize(20)
             .fontColor(AppTheme.TEXT_TERTIARY)
@@ -238,6 +275,23 @@ export struct ProfileView {
     .width('100%')
     .backgroundColor(Color.White)
     .borderRadius(AppTheme.RADIUS_CARD)
+  }
+
+  @Builder
+  OverlaySheet() {
+    if (this.activeSheet === 'coupon') {
+      CouponView({
+        onClose: () => {
+          this.activeSheet = '';
+        }
+      })
+    } else {
+      SettingsView({
+        onClose: () => {
+          this.activeSheet = '';
+        }
+      })
+    }
   }
 
   build() {
@@ -274,5 +328,11 @@ export struct ProfileView {
     .width('100%')
     .height('100%')
     .backgroundColor(AppTheme.BG_PAGE)
+    .bindContentCover(this.activeSheet.length > 0, this.OverlaySheet(), {
+      modalTransition: ModalTransition.DEFAULT,
+      onDisappear: () => {
+        this.activeSheet = '';
+      }
+    })
   }
 }

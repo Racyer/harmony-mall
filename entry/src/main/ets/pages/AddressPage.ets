@@ -1,4 +1,5 @@
 import { AppTheme } from '../common/theme/AppTheme';
+import { AppConstants } from '../common/constants/AppConstants';
 import { PageHeader } from '../components/PageHeader';
 import { ToastUtil } from '../common/utils/ToastUtil';
 import { RouterUtil } from '../common/utils/RouterUtil';
@@ -11,21 +12,34 @@ struct AddressPage {
   @State phone: string = '';
   @State detail: string = '';
 
+  aboutToAppear(): void {
+    const parts: RegExpMatchArray | null = this.address.match(/^(.+?)\s+(1[0-9]{10})\s+([\s\S]+)$/);
+    if (parts !== null) {
+      this.receiver = parts[1];
+      this.phone = parts[2];
+      this.detail = parts[3];
+    } else {
+      this.detail = this.address;
+    }
+  }
+
   private save(): void {
     if (this.receiver.trim().length === 0) {
       ToastUtil.show('请填写收货人');
       return;
     }
-    if (this.phone.trim().length < 6) {
-      ToastUtil.show('请填写正确的联系电话');
+    if (!/^1[0-9]{10}$/.test(this.phone.trim())) {
+      ToastUtil.show('请填写 11 位手机号');
       return;
     }
     if (this.detail.trim().length === 0) {
       ToastUtil.show('请填写详细地址');
       return;
     }
-    const fullAddress: string = `${this.receiver.trim()} ${this.phone.trim()} ${this.detail.trim()}`;
-    AppStorage.setOrCreate<string>('address', fullAddress);
+    // 详细地址可能来自多行输入，统一压成单行，保证再次进入时能解析回填
+    const detail: string = this.detail.trim().replace(/\s+/g, ' ');
+    const fullAddress: string = `${this.receiver.trim()} ${this.phone.trim()} ${detail}`;
+    AppStorage.setOrCreate<string>(AppConstants.ADDRESS_KEY, fullAddress);
     ToastUtil.show('地址已保存');
     RouterUtil.back();
   }

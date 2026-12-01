@@ -4,7 +4,7 @@ import { RouteConstants } from '../../common/constants/RouteConstants';
 import { RouterUtil } from '../../common/utils/RouterUtil';
 import { SearchParams } from '../../model/Product';
 import { ProductFeed } from '../../components/ProductFeed';
-import { ToastUtil } from '../../common/utils/ToastUtil';
+import { CouponView } from '../coupon/CouponView';
 
 class QuickEntry {
   icon: string = '';
@@ -23,6 +23,8 @@ export struct HomeView {
   onOpenCart: () => void = () => {
   };
   @StorageLink('cartCount') cartCount: number = 0;
+  /** 领券中心浮层开关（快捷入口「领券中心」） */
+  @State showCoupon: boolean = false;
 
   private quickEntries: QuickEntry[] = [
     new QuickEntry('⚡', '每日上新', ''),
@@ -141,12 +143,10 @@ export struct HomeView {
         }
         .layoutWeight(1)
         .onClick(() => {
-          if (entry.keyword.length > 0) {
-            this.openSearch(entry.keyword);
-          } else if (entry.title === '领券中心') {
-            ToastUtil.show('优惠券模块由成员D负责，敬请期待');
+          if (entry.title === '领券中心') {
+            this.showCoupon = true;
           } else {
-            this.openSearch('');
+            this.openSearch(entry.keyword);
           }
         })
       }, (entry: QuickEntry) => entry.title)
@@ -196,6 +196,15 @@ export struct HomeView {
     .animationDuration(200)
   }
 
+  @Builder
+  CouponSheet() {
+    CouponView({
+      onClose: () => {
+        this.showCoupon = false;
+      }
+    })
+  }
+
   build() {
     Column() {
       this.Header()
@@ -206,5 +215,11 @@ export struct HomeView {
     .width('100%')
     .height('100%')
     .backgroundColor(Color.White)
+    .bindContentCover(this.showCoupon, this.CouponSheet(), {
+      modalTransition: ModalTransition.DEFAULT,
+      onDisappear: () => {
+        this.showCoupon = false;
+      }
+    })
   }
 }

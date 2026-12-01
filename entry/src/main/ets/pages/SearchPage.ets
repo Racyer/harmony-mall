@@ -3,6 +3,7 @@ import { Product, ProductParams, SearchParams } from '../model/Product';
 import { HOT_KEYWORDS } from '../data/MockData';
 import { ProductService } from '../service/ProductService';
 import { AppTheme } from '../common/theme/AppTheme';
+import { AppConstants } from '../common/constants/AppConstants';
 import { RouteConstants } from '../common/constants/RouteConstants';
 import { RouterUtil } from '../common/utils/RouterUtil';
 import { ProductCard } from '../components/ProductCard';
@@ -16,21 +17,17 @@ const DEBOUNCE_DELAY: number = 300;
 /**
  * 搜索页。
  * 支持：输入防抖、热门关键词、搜索历史（可单条删除 / 一键清空）、空结果提示。
- * 历史仅保存关键词字符串，持久化在 AppStorage。
+ * 历史仅保存关键词字符串，经 PersistentStorage 持久化，重启后仍保留。
  */
 @Entry
 @Component
 struct SearchPage {
   @State keyword: string = '';
   @State results: Product[] = [];
+  @State hasSearched: boolean = false;
+  @State isSearching: boolean = false;
   @State history: string[] = [];
 
-  /**
-   * 搜索历史存储 key。
-   * 按规范应集中在 common/constants/AppConstants.ets，但该文件由组长维护，
-   * 待组长新增 SEARCH_HISTORY_KEY 后改为引用常量，避免共享文件冲突。
-   */
-  private readonly HISTORY_KEY: string = 'searchHistory';
   private debounceTimer: number = -1;
 
   aboutToAppear(): void {
@@ -57,9 +54,13 @@ struct SearchPage {
     const key: string = this.keyword.trim();
     if (key.length === 0) {
       this.results = [];
+      this.hasSearched = false;
+      this.isSearching = false;
       return;
     }
     this.results = ProductService.search(key);
+    this.hasSearched = true;
+    this.isSearching = false;
   }
 
   /** 提交搜索：立即查询并记录历史 */
@@ -71,6 +72,7 @@ struct SearchPage {
 
   private onKeywordChange(value: string): void {
     this.keyword = value;
+    this.isSearching = value.trim().length > 0;
     this.cancelDebounce();
     this.debounceTimer = setTimeout(() => {
       this.doSearch();
@@ -79,7 +81,7 @@ struct SearchPage {
   }
 
   private loadHistory(): void {
-    const raw: string = AppStorage.get<string>(this.HISTORY_KEY) ?? '[]';
+    const raw: string = AppStorage.get<string>(AppConstants.SEARCH_HISTORY_KEY) ?? '[]';
     try {
       this.history = JSON.parse(raw) as string[];
     } catch (error) {
@@ -95,17 +97,17 @@ struct SearchPage {
     const list: string[] = this.history.filter((item: string) => item !== key);
     list.unshift(key);
     this.history = list.slice(0, HISTORY_MAX);
-    AppStorage.setOrCreate<string>(this.HISTORY_KEY, JSON.stringify(this.history));
+    AppStorage.setOrCreate<string>(AppConstants.SEARCH_HISTORY_KEY, JSON.stringify(this.history));
   }
 
   private removeHistory(keyword: string): void {
     this.history = this.history.filter((item: string) => item !== keyword);
-    AppStorage.setOrCreate<string>(this.HISTORY_KEY, JSON.stringify(this.history));
+    AppStorage.setOrCreate<string>(AppConstants.SEARCH_HISTORY_KEY, JSON.stringify(this.history));
   }
 
   private clearHistory(): void {
     this.history = [];
-    AppStorage.setOrCreate<string>(this.HISTORY_KEY, '[]');
+    AppStorage.setOrCreate<string>(AppConstants.SEARCH_HISTORY_KEY, '[]');
   }
 
   private searchWith(keyword: string): void {
@@ -237,7 +239,7 @@ struct SearchPage {
           this.HistorySection()
         }
         this.HotKeywords()
-      } else if (this.results.length === 0) {
+      } else if (this.hasSearched && !this.isSearching && this.results.length === 0) {
         EmptyView({
           icon: '🔍',
           title: '没有找到相关商品',
@@ -248,6 +250,11 @@ struct SearchPage {
             this.results = [];
           }
         })
+      } else if (this.isSearching && this.results.length === 0) {
+        LoadingProgress()
+          .width(32)
+          .height(32)
+          .margin({ top: 32 })
       } else {
         List({ space: 10 }) {
           ListItem() {

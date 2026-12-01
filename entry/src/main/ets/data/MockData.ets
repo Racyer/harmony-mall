@@ -18,7 +18,8 @@ export const BANNERS: ResourceStr[] = [
   $r('app.media.banner_3')
 ];
 
-export const HOT_KEYWORDS: string[] = ['旗舰手机', '降噪耳机', '智能手表', '轻薄本', '快充'];
+/** 热词必须是能命中商品的词：旗舰 / 降噪 覆盖名称与标签，其余为品类与卖点词 */
+export const HOT_KEYWORDS: string[] = ['旗舰', '降噪', '智能手表', '轻薄本', '快充'];
 
 export const PRODUCTS: Product[] = [
   {
