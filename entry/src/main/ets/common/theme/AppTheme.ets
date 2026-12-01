@@ -15,6 +15,10 @@ export class AppTheme {
   static readonly WARNING: string = '#F59E0B';
   static readonly BORDER: string = '#E5E7EB';
   static readonly WHITE: string = '#FFFFFF';
+  /** 个人中心顶部渐变（主色背景用） */
+  static readonly GRADIENT_END: string = '#5B8DFF';
+  /** 主色背景上的次级文字（标题下的说明文案） */
+  static readonly TEXT_ON_PRIMARY_SUB: string = '#DCE6FF';
 
   static readonly RADIUS_CARD: number = 16;
   static readonly RADIUS_PILL: number = 999;
