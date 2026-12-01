@@ -23,7 +23,7 @@ struct Index {
         Image(icon)
           .width(23)
           .height(23)
-          .fillColor(this.currentIndex === index ? AppTheme.PRIMARY : '#8A8F99')
+          .fillColor(this.currentIndex === index ? AppTheme.PRIMARY : AppTheme.TAB_INACTIVE)
 
         if (showBadge && this.cartCount > 0) {
           Text(this.cartCount > 99 ? '99+' : this.cartCount.toString())
@@ -44,7 +44,7 @@ struct Index {
 
       Text(title)
         .fontSize(10)
-        .fontColor(this.currentIndex === index ? AppTheme.PRIMARY : '#8A8F99')
+        .fontColor(this.currentIndex === index ? AppTheme.PRIMARY : AppTheme.TAB_INACTIVE)
         .fontWeight(this.currentIndex === index ? FontWeight.Medium : FontWeight.Normal)
         .margin({ top: 2 })
     }

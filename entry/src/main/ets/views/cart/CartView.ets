@@ -218,7 +218,7 @@ export struct CartView {
         .height(40)
         .fontSize(14)
         .fontColor(Color.White)
-        .backgroundColor(this.selectedCount > 0 ? AppTheme.PRIMARY : '#C7D2E5')
+        .backgroundColor(this.selectedCount > 0 ? AppTheme.PRIMARY : AppTheme.BTN_DISABLED)
         .borderRadius(AppTheme.RADIUS_PILL)
         .padding({ left: 18, right: 18 })
         .onClick(() => {

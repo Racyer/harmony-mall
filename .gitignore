@@ -1,5 +1,6 @@
 # HarmonyOS / DevEco Studio
 /.hvigor/
+/.hvigor-local/
 /.idea/
 /build/
 /entry/build/

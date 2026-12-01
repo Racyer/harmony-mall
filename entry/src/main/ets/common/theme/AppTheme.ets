@@ -19,6 +19,12 @@ export class AppTheme {
   static readonly GRADIENT_END: string = '#5B8DFF';
   /** 主色背景上的次级文字（标题下的说明文案） */
   static readonly TEXT_ON_PRIMARY_SUB: string = '#DCE6FF';
+  /** 底部导航未选中图标与文字 */
+  static readonly TAB_INACTIVE: string = '#8A8F99';
+  /** 不可用按钮底色 */
+  static readonly BTN_DISABLED: string = '#C7D2E5';
+  /** 分类页左侧栏底色 */
+  static readonly BG_SUBTLE: string = '#F0F2F7';
 
   static readonly RADIUS_CARD: number = 16;
   static readonly RADIUS_PILL: number = 999;

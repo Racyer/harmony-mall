@@ -102,7 +102,7 @@ export struct CategoryView {
         }
         .width(92)
         .height('100%')
-        .backgroundColor('#F0F2F7')
+        .backgroundColor(AppTheme.BG_SUBTLE)
 
         Column() {
           Row() {

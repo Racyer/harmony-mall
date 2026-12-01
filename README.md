@@ -3,7 +3,7 @@
 > 《移动应用开发》课程大作业 · 四人团队项目  
 > HarmonyOS NEXT / ArkTS / ArkUI / Stage 模型
 
-鸿蒙优选是一个面向 HarmonyOS NEXT 的电子商城示例应用，覆盖 **商品浏览、购物车与下单、登录** 三项基础能力，并预留收藏、优惠券、订单状态、深色模式等自选功能。仓库当前处于 **框架搭建阶段**：工程结构、导航、数据模型、Mock 服务与核心页面骨架已经就位，业务细节按 Issue 分工推进。
+鸿蒙优选是一个面向 HarmonyOS NEXT 的电子商城示例应用，覆盖 **商品浏览、购物车与下单、登录** 三项基础能力，并实现了收藏、优惠券、订单状态、设置等自选功能。当前四个模块（浏览 / 搜索、购物 / 订单、登录 / 个人中心、工程与集成）均已合入 `develop`，处于联调取证与打包阶段。
 
 ## 功能规划
 
@@ -15,9 +15,10 @@
 | 浏览 | 分类页、搜索、商品详情 | 已搭建 |
 | 购物 | 购物车增删改选、金额计算 | 已搭建 |
 | 购物 | 订单确认、订单列表、收货地址 | 已搭建 |
-| 登录 | 登录/退出、登录态保持 | 已搭建（Mock） |
-| 用户 | 个人中心、收藏 | 已搭建 |
-| 自选 | 优惠券、深色模式、评价 | 待开发 |
+| 登录 | 登录/注册/退出、登录态保持 | 已搭建（Mock） |
+| 用户 | 个人中心（收藏/订单/券包计数）、设置页 | 已搭建 |
+| 自选 | 优惠券（领券中心 + 结算抵扣） | 已实现 |
+| 自选 | 深色模式、评价 | 待开发 |
 
 > “已搭建”表示代码骨架与 Mock 流程已完成，仍需在 DevEco Studio 中编译并在真机/模拟器上走查。
 
@@ -26,8 +27,8 @@
 - **系统**：HarmonyOS NEXT（Stage 模型）
 - **语言**：ArkTS
 - **UI**：ArkUI 声明式开发
-- **构建**：DevEco Studio / Hvigor
-- **兼容版本**：`compatibleSdkVersion: 5.0.0(12)`
+- **构建**：DevEco Studio 26.0.1 / Hvigor
+- **SDK**：HarmonyOS 26.0.1（API 26）；`compatibleSdkVersion: 5.0.0(12)`、`targetSdkVersion: 26.0.1`
 - **数据**：本地 Mock 数据 + `AppStorage` / `PersistentStorage`
 
 ## 工程结构
@@ -57,15 +58,15 @@ harmony-mall/
 
 ## 快速开始
 
-1. 安装 **DevEco Studio 5.0.5 或更高版本**，并在 SDK Manager 中安装 **API 12**。
+1. 安装 **DevEco Studio 26.0.1**，并在 SDK Manager 中安装 **HarmonyOS 26.0.1（API 26）**。
 2. `File > Open` 打开本仓库根目录，等待 Hvigor Sync 完成。
 3. 打开 `File > Project Structure > Signing Configs`，勾选 **Automatically generate signature**（仓库不提交任何签名文件）。
 4. 选择 `entry` 模块，连接真机或启动模拟器，点击 Run。
-5. 演示账号：`demo / 123456`。
+5. 演示账号：`demo / 123456`；也可以在登录页注册本地账号。
 
-> `repo-check` 工作流只做页面注册、导入路径、资源引用的静态检查，不等同于 DevEco 编译；提交前仍须在 IDE 中完整 Build 一次。
+> `repo-check` 工作流做页面注册、导入路径、资源引用与合并冲突的静态检查，不等同于 DevEco 编译；提交前仍须在 IDE 中完整 Build 一次。
 
-> 若使用 DevEco Studio 6.x 且本机只安装了更高版本 SDK，可将 `build-profile.json5` 中的 `compatibleSdkVersion` 改为本机版本（例如 `6.0.0(20)`），并在组内统一后再提交。
+> `scripts/check_d.py` 额外检查 `@Entry` 注册、路由目标、`AppTheme` 常量、`@StorageLink` 写入方与硬编码色值，可在本地和 CI 一起跑。
 
 ## 架构设计
 
