@@ -23,6 +23,10 @@ export default class EntryAbility extends UIAbility {
     PersistentStorage.persistProp(AppConstants.FAVORITES_KEY, '[]');
     PersistentStorage.persistProp(AppConstants.ORDERS_KEY, '[]');
     PersistentStorage.persistProp(AppConstants.ADDRESS_KEY, AppConstants.DEFAULT_ADDRESS);
+    PersistentStorage.persistProp(AppConstants.SEARCH_HISTORY_KEY, '[]');
+    PersistentStorage.persistProp(AppConstants.COUPON_KEY, '[]');
+    PersistentStorage.persistProp(AppConstants.PUSH_KEY, true);
+    PersistentStorage.persistProp(AppConstants.LOCAL_ACCOUNTS_KEY, '[]');
 
     AppStorage.setOrCreate<number>(AppConstants.CART_COUNT_KEY, CartService.count());
     hilog.info(DOMAIN, TAG, '%{public}s', 'Ability onCreate');

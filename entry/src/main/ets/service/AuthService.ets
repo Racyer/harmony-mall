@@ -11,8 +11,8 @@ class LocalAccount {
   }
 }
 
-/** 注册账号表存放在 AppStorage，与券包一致属于会话内数据。 */
-const USERS_KEY: string = 'localAccounts';
+/** 注册账号表持久化在 AppStorage（EntryAbility 中 persistProp），与券包共用持久化策略。 */
+const USERS_KEY: string = AppConstants.LOCAL_ACCOUNTS_KEY;
 
 /**
  * 模拟登录 / 注册服务。
@@ -86,8 +86,13 @@ export class AuthService {
       if (local.password !== password) {
         return false;
       }
-    } else if (name === AppConstants.DEMO_ACCOUNT && password !== AppConstants.DEMO_PASSWORD) {
+    } else if (name === AppConstants.DEMO_ACCOUNT) {
       // 演示账号有固定密码
+      if (password !== AppConstants.DEMO_PASSWORD) {
+        return false;
+      }
+    } else {
+      // 未注册账号一律拒绝，避免“任意账号 + 任意 6 位密码”绕过校验
       return false;
     }
     const token: string = `mock-token-${Date.now()}`;
@@ -109,10 +114,5 @@ export class AuthService {
 
   static getUserName(): string {
     return AppStorage.get<string>(AppConstants.USER_NAME_KEY) ?? '';
-  }
-
-  /** 已注册账号数量，设置页展示用 */
-  static getRegisteredCount(): number {
-    return AuthService.getAccounts().length;
   }
 }

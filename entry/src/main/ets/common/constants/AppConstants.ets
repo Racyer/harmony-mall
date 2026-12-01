@@ -14,8 +14,12 @@ export class AppConstants {
   static readonly ORDERS_KEY: string = 'orders';
   static readonly ADDRESS_KEY: string = 'address';
   static readonly SEARCH_HISTORY_KEY: string = 'searchHistory';
+  static readonly COUPON_KEY: string = 'couponIds';
+  static readonly PUSH_KEY: string = 'pushEnabled';
+  static readonly LOCAL_ACCOUNTS_KEY: string = 'localAccounts';
 
   static readonly DEMO_ACCOUNT: string = 'demo';
   static readonly DEMO_PASSWORD: string = '123456';
-  static readonly DEFAULT_ADDRESS: string = '上海市浦东新区世纪大道 100 号 鸿蒙大厦 12F';
+  /** 默认地址留空：没有收货人/手机号的地址不允许直接下单，必须走一次地址页 */
+  static readonly DEFAULT_ADDRESS: string = '';
 }

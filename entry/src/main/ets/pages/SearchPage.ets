@@ -17,7 +17,7 @@ const DEBOUNCE_DELAY: number = 300;
 /**
  * 搜索页。
  * 支持：输入防抖、热门关键词、搜索历史（可单条删除 / 一键清空）、空结果提示。
- * 历史仅保存关键词字符串，持久化在 AppStorage。
+ * 历史仅保存关键词字符串，经 PersistentStorage 持久化，重启后仍保留。
  */
 @Entry
 @Component

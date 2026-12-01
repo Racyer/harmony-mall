@@ -42,7 +42,7 @@ struct LoginPage {
     } else {
       this.errorMessage = this.account.trim() === AppConstants.DEMO_ACCOUNT
         ? '密码不正确（演示账号为 123456）'
-        : '账号或密码不正确（密码至少 6 位）';
+        : '账号不存在或密码不正确，请先注册';
     }
   }
 

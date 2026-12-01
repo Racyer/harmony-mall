@@ -1,4 +1,5 @@
 import { window } from '@kit.ArkUI';
+import { AppConstants } from '../../common/constants/AppConstants';
 import { AppTheme } from '../../common/theme/AppTheme';
 import { AuthService } from '../../service/AuthService';
 import { ToastUtil } from '../../common/utils/ToastUtil';
@@ -16,15 +17,15 @@ export struct SettingsView {
   };
   @StorageLink('token') token: string = '';
   @StorageLink('userName') userName: string = '';
-  /** 消息推送开关，保存在 AppStorage，会话内有效 */
+  /** 消息推送开关，key 与 AppConstants.PUSH_KEY 一致，随 PersistentStorage 跨重启保留 */
   @StorageLink('pushEnabled') pushEnabled: boolean = true;
   @State topInset: number = 0;
   @State bottomInset: number = 0;
 
   aboutToAppear(): void {
     // 首次进入时补一个初值，避免 @StorageLink 依赖隐式创建；已有值不覆盖
-    if (AppStorage.get<boolean>('pushEnabled') === undefined) {
-      AppStorage.setOrCreate<boolean>('pushEnabled', true);
+    if (AppStorage.get<boolean>(AppConstants.PUSH_KEY) === undefined) {
+      AppStorage.setOrCreate<boolean>(AppConstants.PUSH_KEY, true);
     }
     this.applySafeArea();
   }
@@ -57,7 +58,7 @@ export struct SettingsView {
 
   /** 清除搜索历史，搜索页下次进入即为空列表 */
   private clearHistory(): void {
-    AppStorage.setOrCreate<string>('searchHistory', '[]');
+    AppStorage.setOrCreate<string>(AppConstants.SEARCH_HISTORY_KEY, '[]');
     ToastUtil.show('已清除搜索历史');
   }
 
