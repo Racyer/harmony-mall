@@ -24,6 +24,8 @@ const DEBOUNCE_DELAY: number = 300;
 struct SearchPage {
   @State keyword: string = '';
   @State results: Product[] = [];
+  @State hasSearched: boolean = false;
+  @State isSearching: boolean = false;
   @State history: string[] = [];
 
   private debounceTimer: number = -1;
@@ -52,9 +54,13 @@ struct SearchPage {
     const key: string = this.keyword.trim();
     if (key.length === 0) {
       this.results = [];
+      this.hasSearched = false;
+      this.isSearching = false;
       return;
     }
     this.results = ProductService.search(key);
+    this.hasSearched = true;
+    this.isSearching = false;
   }
 
   /** 提交搜索：立即查询并记录历史 */
@@ -66,6 +72,7 @@ struct SearchPage {
 
   private onKeywordChange(value: string): void {
     this.keyword = value;
+    this.isSearching = value.trim().length > 0;
     this.cancelDebounce();
     this.debounceTimer = setTimeout(() => {
       this.doSearch();
@@ -232,7 +239,7 @@ struct SearchPage {
           this.HistorySection()
         }
         this.HotKeywords()
-      } else if (this.results.length === 0) {
+      } else if (this.hasSearched && !this.isSearching && this.results.length === 0) {
         EmptyView({
           icon: '🔍',
           title: '没有找到相关商品',
@@ -243,6 +250,11 @@ struct SearchPage {
             this.results = [];
           }
         })
+      } else if (this.isSearching && this.results.length === 0) {
+        LoadingProgress()
+          .width(32)
+          .height(32)
+          .margin({ top: 32 })
       } else {
         List({ space: 10 }) {
           ListItem() {
